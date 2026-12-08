@@ -99,25 +99,18 @@ public class GenericObjectPool<T, E extends Exception> extends BaseGenericObject
 
     private final PooledObjectFactory<T, E> factory;
 
-    /*
-     * TODO The references to _maxActive are from 1.x and need to be updated.
-     *
-     * All of the objects currently associated with this pool in any state. It
-     * excludes objects that have been destroyed. The size of
-     * {@link #allObjects} will always be less than or equal to {@link
-     * #_maxActive}. Map keys are pooled objects, values are the PooledObject
-     * wrappers used internally by the pool.
+    /**
+     * Maps pooled objects to their internal wrappers by object identity. The pool removes an entry when destruction begins.
      */
     private final ConcurrentHashMap<IdentityWrapper<T>, PooledObject<T>> allObjects = new ConcurrentHashMap<>();
 
-    /*
-     * TODO The references to _maxActive are from 1.x and need to be updated.
+    /**
+     * Counts objects that occupy pool capacity, including reservations for objects being created and objects whose destruction is in progress.
      *
-     * The combined count of the currently created objects and those in the
-     * process of being created. Under load, it may exceed {@link #_maxActive}
-     * if multiple threads try and create a new object at the same time but
-     * {@link #create()} will ensure that there are never more than
-     * {@link #_maxActive} objects created at any one time.
+     * <p>
+     * {@link #create(Duration)} checks each reservation against the {@link #getMaxTotal()} value read at the start of the call and releases reservations
+     * that would exceed the limit.
+     * </p>
      */
     private final AtomicLong createCount = new AtomicLong();
 
