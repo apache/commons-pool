@@ -847,8 +847,8 @@ public class GenericObjectPool<T, E extends Exception> extends BaseGenericObject
      * is the case, an attempt is made to ensure that the pool has the required
      * minimum number of instances during idle object eviction runs.
      * <p>
-     * If the configured value of minIdle is greater than the configured value
-     * for maxIdle then the value of maxIdle will be used instead.
+     * A non-negative {@code maxIdle} caps the configured {@code minIdle}.
+     * A negative {@code maxIdle} leaves the configured minimum in effect.
      * </p>
      *
      * @return The minimum number of objects.
@@ -859,7 +859,7 @@ public class GenericObjectPool<T, E extends Exception> extends BaseGenericObject
     @Override
     public int getMinIdle() {
         final int maxIdleSave = getMaxIdle();
-        return Math.min(this.minIdle, maxIdleSave);
+        return maxIdleSave < 0 ? this.minIdle : Math.min(this.minIdle, maxIdleSave);
     }
 
     @Override
@@ -1151,8 +1151,8 @@ public class GenericObjectPool<T, E extends Exception> extends BaseGenericObject
      * is the case, an attempt is made to ensure that the pool has the required
      * minimum number of instances during idle object eviction runs.
      * <p>
-     * If the configured value of minIdle is greater than the configured value
-     * for maxIdle then the value of maxIdle will be used instead.
+     * A non-negative {@code maxIdle} caps the configured {@code minIdle}.
+     * A negative {@code maxIdle} leaves the configured minimum in effect.
      * </p>
      *
      * @param minIdle
