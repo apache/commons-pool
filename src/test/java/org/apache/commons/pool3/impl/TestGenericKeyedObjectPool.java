@@ -70,6 +70,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
 /**
@@ -2256,6 +2257,20 @@ class TestGenericKeyedObjectPool extends AbstractTestKeyedObjectPool {
 
         Waiter.sleepQuietly(150L);
         assertEquals(10, gkoPool.getNumIdle(), "Should be 10 idle, found " + gkoPool.getNumIdle());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"-2, 5", "-1, 5", "0, 0", "3, 3", "10, 5"})
+    void testMinIdlePerKeyWithMaxIdlePerKey(final int maxIdlePerKey, final int expectedIdle) throws Exception {
+        gkoPool.setMaxIdlePerKey(maxIdlePerKey);
+        gkoPool.setMinIdlePerKey(5);
+
+        gkoPool.preparePool("A");
+        gkoPool.preparePool("B");
+
+        assertEquals(expectedIdle, gkoPool.getNumIdle("A"));
+        assertEquals(expectedIdle, gkoPool.getNumIdle("B"));
+        assertEquals(expectedIdle, gkoPool.getMinIdlePerKey());
     }
 
     @Test

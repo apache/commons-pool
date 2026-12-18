@@ -1170,9 +1170,8 @@ public class GenericKeyedObjectPool<K, T, E extends Exception> extends BaseGener
      * sub-pool has the required minimum number of instances during idle object
      * eviction runs.
      * <p>
-     * If the configured value of minIdlePerKey is greater than the configured
-     * value for maxIdlePerKey then the value of maxIdlePerKey will be used
-     * instead.
+     * A non-negative {@code maxIdlePerKey} caps the configured {@code minIdlePerKey}.
+     * A negative {@code maxIdlePerKey} leaves the configured minimum in effect.
      * </p>
      *
      * @return minimum size of the each keyed pool
@@ -1181,7 +1180,7 @@ public class GenericKeyedObjectPool<K, T, E extends Exception> extends BaseGener
     @Override
     public int getMinIdlePerKey() {
         final int maxIdlePerKeySave = getMaxIdlePerKey();
-        return Math.min(this.minIdlePerKey, maxIdlePerKeySave);
+        return maxIdlePerKeySave < 0 ? this.minIdlePerKey : Math.min(this.minIdlePerKey, maxIdlePerKeySave);
     }
 
     @Override
@@ -1651,9 +1650,8 @@ public class GenericKeyedObjectPool<K, T, E extends Exception> extends BaseGener
      * sub-pool has the required minimum number of instances during idle object
      * eviction runs.
      * <p>
-     * If the configured value of minIdlePerKey is greater than the configured
-     * value for maxIdlePerKey then the value of maxIdlePerKey will be used
-     * instead.
+     * A non-negative {@code maxIdlePerKey} caps the configured {@code minIdlePerKey}.
+     * A negative {@code maxIdlePerKey} leaves the configured minimum in effect.
      * </p>
      *
      * @param minIdlePerKey The minimum size of the each keyed pool

@@ -70,6 +70,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /**
  */
@@ -2480,6 +2482,18 @@ class TestGenericObjectPool extends TestBaseObjectPool {
 
         Waiter.sleepQuietly(150L);
         assertEquals(10, genericObjectPool.getNumIdle(), "Should be 10 idle, found " + genericObjectPool.getNumIdle());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"-2, 5", "-1, 5", "0, 0", "3, 3", "10, 5"})
+    void testMinIdleWithMaxIdle(final int maxIdle, final int expectedIdle) throws Exception {
+        genericObjectPool.setMaxIdle(maxIdle);
+        genericObjectPool.setMinIdle(5);
+
+        genericObjectPool.preparePool();
+
+        assertEquals(expectedIdle, genericObjectPool.getNumIdle());
+        assertEquals(expectedIdle, genericObjectPool.getMinIdle());
     }
 
     @Test
