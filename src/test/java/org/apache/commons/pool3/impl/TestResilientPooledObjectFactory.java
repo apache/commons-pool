@@ -18,6 +18,7 @@ package org.apache.commons.pool3.impl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
@@ -330,5 +331,75 @@ class TestResilientPooledObjectFactory {
 
         pool.close();
         rf.stopMonitor();
+    }
+
+    @Test
+    void testRunChecksRecoveryWithoutAdder() throws Exception {
+        final FailingFactory ff = new FailingFactory();
+        ff.setSilentFail(false);
+        final ResilientPooledObjectFactory<String, Exception> rf = new ResilientPooledObjectFactory<>(ff,
+                3, Duration.ofMillis(50), Duration.ofMinutes(10), Duration.ofMillis(20));
+        try (GenericObjectPool<String, Exception> pool = new GenericObjectPool<>(rf)) {
+            pool.setMaxTotal(10);
+            rf.setPool(pool);
+
+            // Fail with no waiting borrowers so no adder is started.
+            ff.crash();
+            assertThrows(Exception.class, pool::addObject);
+            rf.runChecks();
+            assertFalse(rf.isUp());
+            assertFalse(rf.isAdderRunning());
+
+            // Recover and flush the failure out of the log without ever starting an adder.
+            ff.recover();
+            for (int i = 0; i < 3; i++) {
+                pool.addObject();
+            }
+            rf.runChecks();
+            assertTrue(rf.isUp());
+            assertFalse(rf.isAdderRunning());
+        }
+    }
+
+    @Test
+    void testMonitorSurvivesRecoveryWithoutAdder() throws Exception {
+        final FailingFactory ff = new FailingFactory();
+        ff.setSilentFail(false);
+        final ResilientPooledObjectFactory<String, Exception> rf = new ResilientPooledObjectFactory<>(ff,
+                3, Duration.ofMillis(50), Duration.ofMinutes(10), Duration.ofMillis(10));
+        try (GenericObjectPool<String, Exception> pool = new GenericObjectPool<>(rf)) {
+            pool.setMaxTotal(10);
+            rf.setPool(pool);
+            rf.startMonitor();
+
+            // First outage with no waiting borrowers: monitor marks factory down without starting adder.
+            ff.crash();
+            assertThrows(Exception.class, pool::addObject);
+            waitForUpState(rf, false);
+            assertFalse(rf.isAdderRunning());
+
+            // Recover and fill log with successes: monitor must survive recovery when adder is null.
+            ff.recover();
+            for (int i = 0; i < 3; i++) {
+                pool.addObject();
+            }
+            waitForUpState(rf, true);
+            assertFalse(rf.isAdderRunning());
+
+            // Second outage: monitor must still be alive to detect it.
+            ff.crash();
+            assertThrows(Exception.class, pool::addObject);
+            waitForUpState(rf, false);
+        } finally {
+            rf.stopMonitor();
+        }
+    }
+
+    private void waitForUpState(final ResilientPooledObjectFactory<String, Exception> rf, final boolean expectedUp) {
+        final long deadline = System.nanoTime() + Duration.ofSeconds(2).toNanos();
+        while (rf.isUp() != expectedUp && System.nanoTime() < deadline) {
+            ThreadUtils.sleepQuietly(Duration.ofMillis(10));
+        }
+        assertEquals(expectedUp, rf.isUp());
     }
 }
