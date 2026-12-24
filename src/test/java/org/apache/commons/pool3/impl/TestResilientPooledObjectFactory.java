@@ -172,6 +172,15 @@ class TestResilientPooledObjectFactory {
     }
 
     @Test
+    void testGetMakeObjectLogReturnsRecordedEvents() throws Exception {
+        final FailingFactory ff = new FailingFactory();
+        final ResilientPooledObjectFactory<String, Exception> rf = new ResilientPooledObjectFactory<>(ff);
+        rf.makeObject();
+        rf.makeObject();
+        assertEquals(2, rf.getMakeObjectLog().size());
+    }
+
+    @Test
     void testIsMonitorRunning() throws Exception {
         final FailingFactory ff = new FailingFactory();
         // Make the factory fail with exception immediately on make

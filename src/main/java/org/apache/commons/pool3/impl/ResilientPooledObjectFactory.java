@@ -359,8 +359,7 @@ public class ResilientPooledObjectFactory<T, E extends Exception> implements Poo
      * @return A copy of the makeObject log.
      */
     public List<MakeEvent> getMakeObjectLog() {
-        final ArrayList<MakeEvent> makeObjectLog = new ArrayList<>();
-        return new ArrayList<>(makeObjectLog.stream().toList());
+        return new ArrayList<>(makeObjectLog);
     }
 
     /**
